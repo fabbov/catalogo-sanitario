@@ -10,7 +10,19 @@ Questo repository è in fase di **definizione/avvio**: al momento contiene la do
 
 - Regole cliniche (soglie, intervalli, eleggibilità, testi): **approvate** dal medico referente (19/11/2026).
 - Requisiti funzionali e tecnici: redatti e approvati lato clinico; restano aperte alcune decisioni organizzative/privacy/IT (vedi `docs/requisiti/REQUISITI_FUNZIONALI_E_TECNICI.md`, §8).
-- Implementazione: **da avviare**.
+- Implementazione: **avviata** (app locale del pilota, vedi `docs/superpowers/specs/2026-12-04-pilota-locale-export-import-design.md`). Fatti: scaffold Electron + React + TypeScript, modello dati SQLite, sola lettura delle schede importate, motore di regole versionato, interfaccia (elenco persone, scheda, valutazione con raccomandazioni in tempo reale, informativa privacy). Mancano: documenti, export/import, PIN, packaging.
+
+## Sviluppo (app locale)
+
+Richiede Node 22.13 o successivo (SQLite è `node:sqlite`, nessuna dipendenza nativa).
+
+```bash
+npm install
+npm test            # test dei repository e degli handler IPC
+npm run typecheck
+npm run dev         # avvia l'app Electron in sviluppo
+npm run build       # build di produzione (CSP restrittiva)
+```
 
 ## Cosa fa il sistema
 
@@ -67,7 +79,10 @@ Il codice applicativo non è ancora presente. I prossimi passi per il builder (c
 2. Implementazione SQLite locale e logica di `dataset_id` (proprietà schede).
 3. Implementazione motore regole cliniche locale (basato sulla POC autorizzata).
 4. Sviluppo UI per anagrafica, valutazioni e gestione consensi/documenti.
-5. Implementazione export cifrato e procedura di import/unione archivi.
+5. Documenti (PDF raccomandazioni, bozza .eml, PDF privacy firmato): fatto.
+6. Export cifrato `.gpexport`: fatto.
+7. Import/unione archivi, annullamento e ripristino da backup: fatto.
+8. Packaging Windows, blocco PIN, pulizia orfani.
 
 ## Licenza
 

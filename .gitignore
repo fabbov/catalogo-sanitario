@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+release/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.gpexport
+.env
