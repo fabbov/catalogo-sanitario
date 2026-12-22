@@ -8,6 +8,8 @@ import { Store } from './db/store'
 import { createElectronPorts, electronDialogs } from './documents/electron'
 import { DocumentService } from './documents/service'
 import { createHandlers, invokeAsync } from './handlers'
+import { cleanupOrphanFiles } from './documents/cleanup'
+import { LockService } from './lock'
 import { resolveDataDir } from './paths'
 
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
@@ -36,7 +38,7 @@ function appOrigin(): string {
 
 function registerIpc(s: Store): void {
   const service = new DocumentService(s, createElectronPorts(dataDir))
-  const handlers = createHandlers(s, { service, dialogs: electronDialogs, exchange: { documentsDir: dataDir, appVersion: app.getVersion() } })
+  const handlers = createHandlers(s, { service, dialogs: electronDialogs, exchange: { documentsDir: dataDir, appVersion: app.getVersion() } }, new LockService(join(dataDir, 'lock.json')))
   for (const channel of Object.values(CHANNELS)) {
     ipcMain.handle(channel, (event, ...args: unknown[]) => {
       // Solo il frame principale della nostra pagina può invocare il processo principale.
@@ -99,6 +101,7 @@ if (gotLock) {
   app.whenReady().then(() => {
     mkdirSync(join(dataDir, 'db'), { recursive: true })
     store = new Store(openDatabase(join(dataDir, 'db', 'giornate.sqlite')))
+    cleanupOrphanFiles(store, dataDir)
     hardenSession()
     registerIpc(store)
     createWindow()

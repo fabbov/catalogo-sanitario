@@ -82,7 +82,7 @@ Il codice applicativo non è ancora presente. I prossimi passi per il builder (c
 5. Documenti (PDF raccomandazioni, bozza .eml, PDF privacy firmato): fatto.
 6. Export cifrato `.gpexport`: fatto.
 7. Import/unione archivi, annullamento e ripristino da backup: fatto.
-8. Packaging Windows, blocco PIN, pulizia orfani.
+8. Packaging Windows/macOS (`npm run dist:win` / `dist:mac`), blocco PIN, pulizia orfani — fatto.
 
 ## Licenza
 

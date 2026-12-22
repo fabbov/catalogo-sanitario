@@ -102,3 +102,4 @@ input[type='date'], input[inputmode] { border: 1px solid #dce5e0; border-radius:
 @media (max-width: 1000px) { .assess-grid { grid-template-columns: 1fr; } .sticky { position: static; max-height: none; } }
 .alert-ok { background: #e8f5ec; border: 1px solid #bfe0c9; color: #1e5a32; }
 .field-inline { display: block; margin-bottom: 0.75rem; }
+.lock-card { max-width: 380px; margin: 12vh auto 0; }

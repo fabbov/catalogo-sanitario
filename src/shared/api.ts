@@ -41,7 +41,16 @@ export interface Api {
   discardImport(token: string): Promise<ApiResult<null>>
   listImports(): Promise<ApiResult<ImportBatchSummary[]>>
   undoLastImport(): Promise<ApiResult<ImportBatchSummary>>
+  getLockState(): Promise<ApiResult<LockState>>
+  /** Segnala attività dell'operatore (azzera il timer di inattività). */
+  touch(): Promise<ApiResult<null>>
+  unlock(pin: string): Promise<ApiResult<null>>
+  lockNow(): Promise<ApiResult<null>>
+  setPin(input: { pin: string; currentPin?: string }): Promise<ApiResult<null>>
+  removePin(currentPin: string): Promise<ApiResult<null>>
 }
+
+export interface LockState { pinSet: boolean; locked: boolean; idleMinutes: number }
 
 export interface ExportCounts { persons: number; assessments: number; consents: number; documents: number }
 
@@ -70,6 +79,12 @@ export const CHANNELS = {
   applyImport: 'exchange:import-apply',
   discardImport: 'exchange:import-discard',
   listImports: 'exchange:import-list',
-  undoLastImport: 'exchange:import-undo'
+  undoLastImport: 'exchange:import-undo',
+  getLockState: 'lock:state',
+  touch: 'lock:touch',
+  unlock: 'lock:unlock',
+  lockNow: 'lock:now',
+  setPin: 'lock:set-pin',
+  removePin: 'lock:remove-pin'
 } as const satisfies Record<keyof Api, string>
 

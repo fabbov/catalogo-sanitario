@@ -15,13 +15,15 @@ App: Electron 45 + React 19 + TypeScript + Vite (electron-vite), SQLite con `nod
 | 1 | Scaffold | FATTO |
 | 2 | Modello dati (migrazioni, repo, zod, IPC) | FATTO |
 | 3 | Motore di regole | FATTO |
-| 4 | UI (scheda persona, valutazione, piano) | FATTO (PIN lock ancora da fare) |
+| 4 | UI (scheda persona, valutazione, piano) | FATTO |
 | 5 | Documenti (PDF / .eml) | FATTO (PDF/Electron non eseguibile qui) |
 | 6 | Export cifrato `.gpexport` | FATTO (dialogo di salvataggio Electron non eseguito qui) |
 | 7 | Import / unione / annullamento / ripristino | FATTO (dialogo file Electron non eseguito qui) |
-| 8 | Packaging Windows | DA FARE |
+| 8 | Packaging, PIN, pulizia orfani, no-rete | FATTO (installer Win/mac non eseguiti qui; `electron-builder --linux dir` OK, `resources/` copiato) |
 
-Nessun commit fatto finora (tutto untracked). Verifiche all'ultimo passo: `npm run typecheck`, `NODE_NO_WARNINGS=1 npx vitest run` (40 test), `npm run build` tutti OK.
+Passi 1–7 committati (e2841e1), passo 8 nel commit successivo. Verifiche: `npm run typecheck`, `NODE_NO_WARNINGS=1 npx vitest run` (73 test), `npm run build` OK.
+
+Passo 8: `src/main/lock.ts` (PIN 6–12 cifre, scrypt, blocco dopo 20 min, throttling), `documents/cleanup.ts` (all'avvio), `LockScreen`/`SecurityView` in renderer, `electron-builder.yml` (NSIS per-utente, dmg, dati non cancellati in disinstallazione), `.github/workflows/build.yml`, `no-network.test.ts`. Da fare fuori da qui: build reale Win/mac, firma codice, prova su Electron reale, conferma DPO/DPIA.
 
 ## Comandi
 

@@ -1,0 +1,19 @@
+appId: it.giornateprevenzione.pilota
+productName: Giornate della Prevenzione
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources
+    to: resources
+win:
+  target: nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+mac:
+  target: dmg
+  category: public.app-category.medical

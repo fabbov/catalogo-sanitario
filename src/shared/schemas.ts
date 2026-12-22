@@ -168,6 +168,9 @@ export const exportInputSchema = z.object({
 export const importPreviewInputSchema = z.object({ password: z.string().min(1, 'Inserisci la password').max(256) })
 export const importApplyInputSchema = z.object({ token: z.uuid(), restoreDatasetId: z.uuid().optional() })
 
+export const pinSchema = z.string().max(64)
+export const setPinSchema = z.object({ pin: z.string().max(64), currentPin: z.string().max(64).optional() })
+
 export type ExportInput = z.input<typeof exportInputSchema>
 export type GenerateDocumentInput = z.input<typeof generateDocumentSchema>
 export type DatasetInit = z.input<typeof datasetInitSchema>

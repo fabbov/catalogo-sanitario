@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import type { LockState } from '@shared/api'
 import type { LocalDataset, PersonRecord } from '@shared/types'
 import { ageOn } from '@shared/normalize'
 import { AssessmentForm } from './AssessmentForm'
 import { ExportView } from './ExportView'
+import { LockScreen } from './LockScreen'
+import { SecurityView } from './SecurityView'
 import { ImportView } from './ImportView'
 import { PersonForm } from './PersonForm'
 import { PersonSheet } from './PersonSheet'
@@ -15,10 +18,36 @@ export function App() {
   const [dataset, setDataset] = useState<LocalDataset | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
 
+  const [lock, setLock] = useState<LockState | null>(null)
+
+  const refreshLock = useCallback(async () => {
+    const r = await api.getLockState()
+    if (r.ok) setLock(r.data)
+  }, [api])
+
+  // Il blocco è deciso dal processo principale: la UI lo interroga e segnala l'attività (al massimo ogni 30 s).
+  useEffect(() => {
+    void refreshLock()
+    const poll = setInterval(() => void refreshLock(), 10_000)
+    let last = 0
+    const onActivity = () => {
+      const t = Date.now()
+      if (t - last > 30_000) { last = t; void api.touch() }
+    }
+    window.addEventListener('pointerdown', onActivity)
+    window.addEventListener('keydown', onActivity)
+    return () => {
+      clearInterval(poll)
+      window.removeEventListener('pointerdown', onActivity)
+      window.removeEventListener('keydown', onActivity)
+    }
+  }, [api, refreshLock])
+
   useEffect(() => {
     void api.getDataset().then((r) => (r.ok ? setDataset(r.data) : setError(describeError(r.error))))
   }, [api])
 
+  if (lock?.locked) return <LockScreen onUnlocked={() => void refreshLock()} />
   if (error) return <div className="content"><div className="alert alert-error">{error}</div></div>
   if (dataset === undefined) return null
   if (dataset === null) return <Setup onDone={setDataset} />
@@ -40,7 +69,7 @@ export function App() {
         </div>
       </aside>
       <main className="content">
-        <Persons operatorName={dataset.operatorName} />
+        <Persons operatorName={dataset.operatorName} onLocked={() => void refreshLock()} />
       </main>
     </div>
   )
@@ -89,11 +118,12 @@ type View =
   | { name: 'new' }
   | { name: 'export' }
   | { name: 'import' }
+  | { name: 'security' }
   | { name: 'sheet'; code: string }
   | { name: 'edit'; person: PersonRecord }
   | { name: 'assessment'; person: PersonRecord; assessmentId: string | null }
 
-function Persons({ operatorName }: { operatorName: string }) {
+function Persons({ operatorName, onLocked }: { operatorName: string; onLocked: () => void }) {
   const api = window.api
   const [view, setView] = useState<View>({ name: 'list' })
   const [persons, setPersons] = useState<PersonRecord[]>([])
@@ -120,6 +150,7 @@ function Persons({ operatorName }: { operatorName: string }) {
   if (view.name === 'new') {
     return <PersonForm onCancel={toList} onSaved={(p) => setView({ name: 'sheet', code: p.publicCode })} />
   }
+  if (view.name === 'security') return <SecurityView onBack={toList} onLocked={onLocked} />
   if (view.name === 'import') return <ImportView onBack={toList} />
   if (view.name === 'export') return <ExportView onBack={toList} />
   if (view.name === 'edit') {
@@ -149,6 +180,7 @@ function Persons({ operatorName }: { operatorName: string }) {
           <p>Le schede dell’altra installazione sono in sola lettura.</p>
         </div>
         <div className="row-actions">
+          <button className="button button-quiet" onClick={() => setView({ name: 'security' })}>Blocco PIN</button>
           <button className="button button-quiet" onClick={() => setView({ name: 'import' })}>Importa archivio</button>
           <button className="button button-quiet" onClick={() => setView({ name: 'export' })}>Esporta archivio</button>
           <button className="button button-primary" onClick={() => setView({ name: 'new' })}>Nuova persona</button>

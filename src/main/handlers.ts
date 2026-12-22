@@ -13,11 +13,12 @@ import {
 } from './repo/assessments'
 import { listConsents, listDocuments, recordConsent } from './repo/consents'
 
-import { exportInputSchema, importApplyInputSchema, importPreviewInputSchema } from '@shared/schemas'
+import { pinSchema, setPinSchema, exportInputSchema, importApplyInputSchema, importPreviewInputSchema } from '@shared/schemas'
 import { createHash, randomUUID } from 'node:crypto'
 import { createExport, readExport } from './exchange/archive'
 import { ImportService, type ImportFile } from './exchange/import'
 import type { KdfParams } from './exchange/crypto'
+import { LockedError, PinError, type LockService } from './lock'
 import { DocumentError, type DocumentService } from './documents/service'
 
 type Handler = (...args: unknown[]) => unknown
@@ -42,7 +43,7 @@ function toApiError(err: unknown): ApiError {
     return { name: 'ValidationError', message: 'Dati non validi', details: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) }
   }
   if (err instanceof Error) {
-    const known = ['ReadOnlyRecordError', 'NotFoundError', 'DatasetNotInitializedError', 'DocumentError']
+    const known = ['ReadOnlyRecordError', 'NotFoundError', 'DatasetNotInitializedError', 'DocumentError', 'LockedError', 'PinError']
     return known.includes(err.name) ? { name: err.name, message: err.message } : { name: 'Error', message: err.message }
   }
   return { name: 'Error', message: 'Errore sconosciuto' }
@@ -52,11 +53,30 @@ function toApiError(err: unknown): ApiError {
  * Funzioni esposte alla UI. Ogni argomento arriva da un altro processo e va considerato non attendibile:
  * viene validato qui (e di nuovo nei repository, che sono l'ultima difesa, compresa la sola lettura).
  */
-export function createHandlers(store: Store, docs?: DocumentDeps): Record<string, Handler> {
+export function createHandlers(store: Store, docs?: DocumentDeps, lock?: LockService): Record<string, Handler> {
+  const handlers = buildHandlers(store, docs, lock)
+  if (!lock) return handlers
+  const open = new Set<string>(Object.values(LOCK_CHANNELS))
+  // Con l'app bloccata il processo principale rifiuta ogni operazione sui dati, non solo la UI.
+  return Object.fromEntries(Object.entries(handlers).map(([channel, fn]) => [channel, (...args: unknown[]) => {
+    if (open.has(channel)) return fn(...args)
+    if (lock.isLocked()) throw new LockedError()
+    lock.touch()
+    return fn(...args)
+  }]))
+}
+
+const LOCK_CHANNELS = [CHANNELS.getLockState, CHANNELS.touch, CHANNELS.unlock, CHANNELS.lockNow, CHANNELS.setPin, CHANNELS.removePin]
+
+function buildHandlers(store: Store, docs?: DocumentDeps, lock?: LockService): Record<string, Handler> {
   const code = (v: unknown) => publicCodeSchema.parse(v)
   const needDocs = (): DocumentDeps => {
     if (!docs) throw new DocumentError('Funzione documenti non disponibile.')
     return docs
+  }
+  const needLock = (): LockService => {
+    if (!lock) throw new PinError('Blocco con PIN non disponibile.')
+    return lock
   }
   let pending: { token: string; file: ImportFile; at: number } | null = null
   const importer = (): ImportService => {
@@ -139,7 +159,13 @@ export function createHandlers(store: Store, docs?: DocumentDeps): Record<string
     },
     [CHANNELS.discardImport]: () => { pending = null; return null },
     [CHANNELS.listImports]: () => importer().list(),
-    [CHANNELS.undoLastImport]: () => importer().undoLast()
+    [CHANNELS.undoLastImport]: () => importer().undoLast(),
+    [CHANNELS.getLockState]: () => lock?.state() ?? { pinSet: false, locked: false, idleMinutes: 0 },
+    [CHANNELS.touch]: () => { lock?.touch(); return null },
+    [CHANNELS.unlock]: (pin) => { needLock().unlock(pinSchema.parse(pin)); return null },
+    [CHANNELS.lockNow]: () => { lock?.lockNow(); return null },
+    [CHANNELS.setPin]: (input) => { const v = setPinSchema.parse(input); needLock().setPin(v.pin, v.currentPin); return null },
+    [CHANNELS.removePin]: (pin) => { needLock().removePin(pinSchema.parse(pin)); return null }
   }
 }
 

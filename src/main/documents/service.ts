@@ -31,7 +31,7 @@ const sha256 = (b: Buffer): string => createHash('sha256').update(b).digest('hex
 
 /** Scrive il file per intero (tmp + rename) prima che il DB lo referenzi. */
 export function writeFileAtomic(path: string, bytes: Buffer): void {
-  mkdirSync(join(path, '..'), { recursive: true })
+  mkdirSync(join(path, '..'), { recursive: true, mode: 0o700 })
   const tmp = `${path}.${randomBytes(4).toString('hex')}.tmp`
   try {
     writeFileSync(tmp, bytes, { mode: 0o600 })
