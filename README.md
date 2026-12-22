@@ -29,23 +29,13 @@ Questo repository è in fase di **definizione/avvio**: al momento contiene la do
 - **Cruscotto**: indicatori aggregati per quartiere e periodo, export CSV (previsto).
 - **Controllo accessi e audit**: autenticazione, ruoli (Operatore, Coordinatore, Amministratore), tracciamento delle operazioni.
 
-## Stack previsto
+## Sviluppo Pilota Locale (Desktop)
 
-Stack di riferimento indicato nei requisiti (da confermare in sede di bootstrap del progetto):
+L'attuale fase di sviluppo si concentra sul **pilota locale offline**, il cui design di riferimento è descritto in `docs/superpowers/specs/2026-12-04-pilota-locale-export-import-design.md`.
 
-- **Backend**: Java 21 + Spring Boot 3
-- **Database**: PostgreSQL
-- **Frontend**: web app (React/TypeScript previsto nei documenti di design)
-
-### Pilota locale (design in valutazione)
-
-Per il pilota iniziale (2 operatori, 3 PC, senza server centrale) è stato redatto un design offline-first:
-
-- **Desktop**: Tauri 2 + React + TypeScript + SQLite
-- Dati locali in chiaro solo nella directory utente, con scambio dati tra operatori tramite export/import manuale di file
-- Regole cliniche eseguite in locale (bundle versionato); il server, quando presente, resta autorevole
-
-Vedi `docs/requisiti/PROPOSTA_APPROVAZIONE_OFFLINE.md` e `tmp/2026-12-04-pilota-locale-export-import-design.originale.md`.
+- **Tecnologia**: Electron + React 19 + TypeScript + SQLite.
+- **Modalità**: Offline-first su 3 PC (Windows/macOS), dati locali in chiaro (in directory utente protette), export/import manuale di file cifrati (AES-256-GCM).
+- **Invarianti**: Le persone inserite dai diversi operatori sono disgiunte; ogni scheda è modificabile solo sul PC che l'ha creata (sola lettura dopo l'import).
 
 ## Contenuto del repository
 
@@ -53,29 +43,32 @@ Vedi `docs/requisiti/PROPOSTA_APPROVAZIONE_OFFLINE.md` e `tmp/2026-12-04-pilota-
 .
 ├── README.md
 ├── docs/
-│   └── requisiti/
-│       ├── REQUISITI_FUNZIONALI_E_TECNICI.md      # requisiti funzionali/tecnici, modello dati, UAT, decisioni aperte
-│       └── PROPOSTA_APPROVAZIONE_OFFLINE.md       # proposta per pilota offline su PC portatili
+│   ├── requisiti/
+│   │   ├── REQUISITI_FUNZIONALI_E_TECNICI.md      # requisiti funzionali/tecnici generali
+│   │   └── PROPOSTA_APPROVAZIONE_OFFLINE.md       # proposta strategica per modalità offline
+│   └── superpowers/
+│       └── specs/
+│           └── 2026-12-04-pilota-locale-export-import-design.md  # SPECIFICHE ESECUTIVE PILOTA
 └── tmp/
-    └── 2026-12-04-pilota-locale-export-import-design.originale.md  # design pilota locale export/import
+    └── 2026-12-04-pilota-locale-export-import-design.originale.md  # bozza originale (deprecata)
 ```
 
-## Documentazione
+## Documentazione di Riferimento
 
-- [Requisiti funzionali e tecnici](docs/requisiti/REQUISITI_FUNZIONALI_E_TECNICI.md) — fonte principale per ambito, regole cliniche, modello dati, requisiti tecnici e criteri di accettazione.
-- [Proposta approvazione offline](docs/requisiti/PROPOSTA_APPROVAZIONE_OFFLINE.md) — proposta operativa/tecnica per la modalità offline su portatili.
-- [Design pilota locale export/import](tmp/2026-12-04-pilota-locale-export-import-design.originale.md) — design dettagliato per il pilota a due operatori senza server centrale.
+1. **[Design Pilota Locale](docs/superpowers/specs/2026-12-04-pilota-locale-export-import-design.md)** — **Specifiche tecniche vincolanti** per l'implementazione della versione desktop (Electron).
+2. [Requisiti funzionali e tecnici](docs/requisiti/REQUISITI_FUNZIONALI_E_TECNICI.md) — Fonte per ambito, regole cliniche, modello dati generale e criteri di accettazione.
+3. [Proposta approvazione offline](docs/requisiti/PROPOSTA_APPROVAZIONE_OFFLINE.md) — Contesto strategico per la scelta dell'offline su portatili.
 
 ## Sviluppo
 
-Il codice applicativo non è ancora presente. I prossimi passi tipici, in base ai requisiti:
+Il codice applicativo non è ancora presente. I prossimi passi per il builder (come da §7 del design pilota):
 
-1. Confermare le decisioni organizzative aperte (privacy/retention, hosting, IdP, modalità Giornata, gestione post-go-live; vedi §8 dei requisiti).
-2. Bootstrap del repository applicativo (backend Spring Boot + DB PostgreSQL + migrazioni).
-3. Implementazione del modello dati e delle API per anagrafica/valutazioni.
-4. Implementazione del motore regole (con casi di test RC-01…RC-12 / UAT).
-5. UI operatore/coordinatore, generazione documenti, audit e controlli di accesso.
+1. Setup ambiente Electron + React 19 + Vite + TypeScript.
+2. Implementazione SQLite locale e logica di `dataset_id` (proprietà schede).
+3. Implementazione motore regole cliniche locale (basato sulla POC autorizzata).
+4. Sviluppo UI per anagrafica, valutazioni e gestione consensi/documenti.
+5. Implementazione export cifrato e procedura di import/unione archivi.
 
 ## Licenza
 
-Da definire (nessun file di licenza presente nel repository al momento). Prima del riuso o della distribuzione, concordare la licenza con il committente/proprietario del progetto.
+Da definire. Prima del riuso o della distribuzione, concordare la licenza con il committente/proprietario del progetto.
